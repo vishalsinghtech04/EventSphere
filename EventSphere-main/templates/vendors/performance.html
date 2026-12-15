@@ -1,0 +1,168 @@
+{% extends 'base.html' %}
+
+{% block page_title %}Vendor Performance Ratings{% endblock %}
+
+{% block content %}
+<div class="card" style="margin-bottom: 24px;">
+  <div class="card-header">
+    <h3 class="card-title"><i class="fa-solid fa-star text-accent" style="margin-right: 8px;"></i> Evaluate Vendor Performance</h3>
+    <button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('evalModal').style.display='flex'">
+      <i class="fa-solid fa-plus"></i> Submit Vendor Evaluation
+    </button>
+  </div>
+</div>
+
+<!-- Vendors Summary Cards -->
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px; margin-bottom: 24px;">
+  {% for v in vendors %}
+    {% set avg = v.average_rating() %}
+    <div class="card">
+      <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 12px;">
+        <div>
+          <h4 style="margin: 0; font-size: 16px; color: var(--text-heading);">{{ v.name }}</h4>
+          <small class="text-muted">{{ v.service_type }} • {{ v.vendor_id }}</small>
+        </div>
+        <div style="text-align: right;">
+          {% if avg > 0 %}
+            <span style="background: #fef3c7; color: #d97706; padding: 4px 10px; border-radius: 20px; font-weight: 700; font-size: 14px;">
+              <i class="fa-solid fa-star"></i> {{ avg }}/5
+            </span>
+          {% else %}
+            <span class="badge badge-secondary">Not Rated</span>
+          {% endif %}
+        </div>
+      </div>
+
+      <div style="font-size: 13px; color: var(--text-muted); border-top: 1px solid var(--border-color); padding-top: 10px; margin-top: 10px;">
+        Total Completed Assignments: <strong>{{ v.assignments|length }}</strong>
+      </div>
+    </div>
+  {% endfor %}
+</div>
+
+<!-- Evaluation Log Table -->
+<div class="card">
+  <div class="card-header">
+    <h3 class="card-title"><i class="fa-solid fa-list-check text-accent" style="margin-right: 8px;"></i> Evaluation History Log</h3>
+  </div>
+
+  {% if evaluations %}
+    <div class="table-responsive">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Vendor Name</th>
+            <th>Event & Service</th>
+            <th>Quality</th>
+            <th>Timeliness</th>
+            <th>Cost</th>
+            <th>Communication</th>
+            <th>Overall Rating</th>
+            <th>Evaluated On</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for ev in evaluations %}
+            <tr>
+              <td><strong>{{ ev.vendor.name if ev.vendor else 'N/A' }}</strong></td>
+              <td>
+                {{ ev.assignment.event.name if ev.assignment and ev.assignment.event else 'N/A' }}<br>
+                <small class="text-muted">{{ ev.assignment.service if ev.assignment else '' }}</small>
+              </td>
+              <td>{{ ev.quality_rating }}★</td>
+              <td>{{ ev.timeliness_rating }}★</td>
+              <td>{{ ev.cost_rating }}★</td>
+              <td>{{ ev.communication_rating }}★</td>
+              <td>
+                <span style="color: #d97706; font-weight: 700;"><i class="fa-solid fa-star"></i> {{ ev.overall_rating }}/5</span>
+              </td>
+              <td><small class="text-muted">{{ ev.evaluated_at.strftime('%Y-%m-%d') if ev.evaluated_at else '' }}</small></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="text-muted" style="text-align: center; padding: 32px;">No evaluations recorded yet.</p>
+  {% endif %}
+</div>
+
+<!-- Modal: Submit Evaluation -->
+<div id="evalModal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); align-items: center; justify-content: center; z-index: 1000;">
+  <div class="card" style="width: 550px; max-width: 90vw;">
+    <div class="card-header">
+      <h3 class="card-title">Vendor Performance Evaluation</h3>
+      <button type="button" class="toast-close" onclick="document.getElementById('evalModal').style.display='none'">&times;</button>
+    </div>
+    <form action="{{ url_for('vendor.evaluate') }}" method="POST" class="form">
+      <div class="form-group">
+        <label class="form-label">Select Vendor Assignment *</label>
+        <select name="assignment_id" class="form-select" required>
+          <option value="">-- Choose Assignment --</option>
+          {% for asn in assignments %}
+            <option value="{{ asn.id }}">
+              {{ asn.vendor.name if asn.vendor else 'Vendor' }} - {{ asn.event.name if asn.event else 'Event' }} ({{ asn.service }})
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+        <div class="form-group">
+          <label class="form-label">Quality Rating (1–5) *</label>
+          <select name="quality" class="form-select" required>
+            <option value="5">5 ★ (Excellent)</option>
+            <option value="4">4 ★ (Good)</option>
+            <option value="3">3 ★ (Average)</option>
+            <option value="2">2 ★ (Poor)</option>
+            <option value="1">1 ★ (Very Poor)</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Timeliness Rating (1–5) *</label>
+          <select name="timeliness" class="form-select" required>
+            <option value="5">5 ★ (On Time)</option>
+            <option value="4">4 ★ (Minor Delay)</option>
+            <option value="3">3 ★ (Delayed)</option>
+            <option value="2">2 ★ (Severely Delayed)</option>
+            <option value="1">1 ★ (Missed)</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Cost / Value (1–5) *</label>
+          <select name="cost" class="form-select" required>
+            <option value="5">5 ★ (Great Value)</option>
+            <option value="4">4 ★ (Fair Price)</option>
+            <option value="3">3 ★ (Moderate)</option>
+            <option value="2">2 ★ (Expensive)</option>
+            <option value="1">1 ★ (Overpriced)</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Communication (1–5) *</label>
+          <select name="communication" class="form-select" required>
+            <option value="5">5 ★ (Excellent)</option>
+            <option value="4">4 ★ (Responsive)</option>
+            <option value="3">3 ★ (Adequate)</option>
+            <option value="2">2 ★ (Poor)</option>
+            <option value="1">1 ★ (Unresponsive)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Evaluator Comments / Feedback</label>
+        <textarea name="comments" class="form-input" rows="2" placeholder="Optional comments..."></textarea>
+      </div>
+
+      <div class="form-actions" style="margin-top: 16px;">
+        <button type="button" class="btn btn-secondary" onclick="document.getElementById('evalModal').style.display='none'">Cancel</button>
+        <button type="submit" class="btn btn-primary">Submit Evaluation</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

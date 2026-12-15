@@ -1,0 +1,170 @@
+{% extends 'base.html' %}
+
+{% block page_title %}QR Gatekeeper Check-in Terminal{% endblock %}
+
+{% block extra_css %}
+<style>
+  .checkin-container {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    max-width: 1000px;
+    margin: 0 auto;
+  }
+  #reader {
+    width: 100%;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #000;
+    min-height: 280px;
+    border: 2px solid var(--border-color);
+  }
+  .result-banner {
+    padding: 16px;
+    border-radius: 8px;
+    margin-top: 16px;
+    display: none;
+    font-weight: 500;
+  }
+  .result-banner.success {
+    background-color: #dcfce7;
+    color: #15803d;
+    border: 1px solid #86efac;
+  }
+  .result-banner.danger {
+    background-color: #fee2e2;
+    color: #b91c1c;
+    border: 1px solid #fca5a5;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="checkin-container">
+  <!-- Camera Scanner Section -->
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title"><i class="fa-solid fa-camera text-accent" style="margin-right: 8px;"></i> Live Camera QR Scanner</h3>
+      <button class="btn btn-secondary btn-sm" id="toggleCamBtn" onclick="toggleCamera()">
+        <i class="fa-solid fa-power-off"></i> Start Camera
+      </button>
+    </div>
+    
+    <div id="reader"></div>
+    <small class="form-hint" style="margin-top: 8px; display: block;">Point ticket QR code at the camera scanner.</small>
+  </div>
+
+  <!-- Manual Ticket Input & Verification Panel -->
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title"><i class="fa-solid fa-keyboard text-accent" style="margin-right: 8px;"></i> Ticket Verification & Check-in</h3>
+    </div>
+
+    <form action="{{ url_for('attendance.verify_ticket_endpoint') }}" method="POST" id="manualCheckinForm" class="form">
+      <div class="form-group">
+        <label for="ticket_payload" class="form-label">Enter Ticket ID or Payload</label>
+        <div style="display: flex; gap: 8px;">
+          <input type="text" name="ticket_payload" id="ticket_payload" class="form-input" placeholder="e.g. TKT1001" autocomplete="off" required style="font-size: 16px; font-weight: 600; text-transform: uppercase;">
+          <button type="submit" class="btn btn-primary" style="white-space: nowrap;">
+            <i class="fa-solid fa-user-check"></i> Verify & Check In
+          </button>
+        </div>
+        <small class="form-hint">Type ticket ID e.g. <code>TKT1001</code> and press Enter.</small>
+      </div>
+    </form>
+
+    <div id="ajaxResultBanner" class="result-banner"></div>
+
+    <div style="margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--border-color);">
+      <h4 style="margin: 0 0 12px 0; font-size: 14px; color: var(--text-muted);">Verification Rules</h4>
+      <ul style="padding-left: 20px; font-size: 13px; color: var(--text-muted); line-height: 1.6;">
+        <li>Valid tickets mark participant status as <strong>Checked In</strong>.</li>
+        <li>Submitting an already checked-in ticket displays: <em>"Participant already checked in."</em></li>
+        <li>Invalid or unrecognized ticket IDs display: <em>"This ticket could not be verified."</em></li>
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<!-- HTML5 QR Code Scanner Library -->
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script>
+  let html5QrcodeScanner = null;
+  let isCamRunning = false;
+
+  function toggleCamera() {
+    const btn = document.getElementById('toggleCamBtn');
+    if (!isCamRunning) {
+      if (!html5QrcodeScanner) {
+        html5QrcodeScanner = new Html5Qrcode("reader");
+      }
+      html5QrcodeScanner.start(
+        { facingMode: "environment" },
+        { fps: 10, qrbox: { width: 220, height: 220 } },
+        onScanSuccess,
+        onScanError
+      ).then(() => {
+        isCamRunning = true;
+        btn.innerHTML = '<i class="fa-solid fa-stop"></i> Stop Camera';
+        btn.classList.add('btn-primary');
+      }).catch(err => {
+        alert("Unable to access camera. Please enter ticket ID manually.");
+      });
+    } else {
+      html5QrcodeScanner.stop().then(() => {
+        isCamRunning = false;
+        btn.innerHTML = '<i class="fa-solid fa-power-off"></i> Start Camera';
+        btn.classList.remove('btn-primary');
+      });
+    }
+  }
+
+  function onScanSuccess(decodedText, decodedResult) {
+    document.getElementById('ticket_payload').value = decodedText;
+    submitVerification(decodedText);
+  }
+
+  function onScanError(errorMessage) {
+    // ignore frame parse errors
+  }
+
+  document.getElementById('manualCheckinForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    const val = document.getElementById('ticket_payload').value;
+    submitVerification(val);
+  });
+
+  function submitVerification(payload) {
+    const banner = document.getElementById('ajaxResultBanner');
+    banner.style.display = 'none';
+
+    fetch("{{ url_for('attendance.verify_ticket_endpoint') }}", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Accept": "application/json"
+      },
+      body: JSON.stringify({ ticket_payload: payload })
+    })
+    .then(res => res.json())
+    .then(data => {
+      banner.style.display = 'block';
+      if (data.success) {
+        banner.className = 'result-banner success';
+        banner.innerHTML = `<i class="fa-solid fa-circle-check"></i> ${data.message}`;
+        document.getElementById('ticket_payload').value = '';
+      } else {
+        banner.className = 'result-banner danger';
+        banner.innerHTML = `<i class="fa-solid fa-circle-xmark"></i> ${data.message}`;
+      }
+    })
+    .catch(err => {
+      banner.style.display = 'block';
+      banner.className = 'result-banner danger';
+      banner.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> Network error during verification.`;
+    });
+  }
+</script>
+{% endblock %}

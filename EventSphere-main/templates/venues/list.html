@@ -1,0 +1,159 @@
+{% extends 'base.html' %}
+
+{% block page_title %}Venue Management{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-header">
+    <h3 class="card-title">Venues & Facilities</h3>
+    <button class="btn btn-primary" onclick="openModal('addVenueModal')">
+      <i class="fa-solid fa-plus"></i> Add New Venue
+    </button>
+  </div>
+
+  <!-- Search Bar -->
+  <form method="GET" action="{{ url_for('venue.list_venues') }}" style="margin-bottom: 24px; display: flex; gap: 12px;">
+    <input type="text" name="search" class="form-control" placeholder="Search venue name or location..." value="{{ current_search }}" style="max-width: 400px;">
+    <button type="submit" class="btn btn-secondary">Search</button>
+  </form>
+
+  <!-- Venue Cards Grid -->
+  <div class="venue-grid">
+    {% for item in venue_data %}
+      {% set v = item.venue %}
+      <div class="venue-card">
+        <div>
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px;">
+            <h4 style="font-size: 18px; margin: 0; color: var(--primary);">{{ v.name }}</h4>
+            <span class="badge {% if v.status == 'Available' %}badge-success{% else %}badge-danger{% endif %}">{{ v.status }}</span>
+          </div>
+
+          <p style="font-size: 14px; color: var(--text-muted); margin-bottom: 8px;">
+            <i class="fa-solid fa-location-dot" style="color: var(--accent);"></i> {{ v.location }}
+          </p>
+
+          <p style="font-size: 14px; margin-bottom: 8px;">
+            <i class="fa-solid fa-users" style="color: var(--text-muted);"></i> Capacity: <strong>{{ v.capacity }} people</strong>
+          </p>
+
+          <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px;">
+            Active Bookings: <span class="badge badge-info">{{ item.active_bookings }}</span>
+          </p>
+        </div>
+
+        <div style="display: flex; gap: 8px; justify-content: flex-end; border-top: 1px solid var(--border-color); padding-top: 14px;">
+          <button class="btn btn-secondary btn-sm"
+                  data-id="{{ v.id }}"
+                  data-name="{{ v.name }}"
+                  data-capacity="{{ v.capacity }}"
+                  data-location="{{ v.location }}"
+                  data-status="{{ v.status }}"
+                  onclick="openEditVenueModal(this)">
+            <i class="fa-solid fa-pen"></i> Edit
+          </button>
+          <form method="POST" action="{{ url_for('venue.delete_venue', venue_id=v.id) }}" onsubmit="return confirm('Are you sure you want to delete this venue?');" style="display: inline;">
+            <button type="submit" class="btn btn-danger btn-sm"><i class="fa-solid fa-trash"></i></button>
+          </form>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- Modal: Add Venue -->
+<div class="modal-backdrop" id="addVenueModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 class="modal-title">Add New Venue</h3>
+      <button class="toast-close" onclick="closeModal('addVenueModal')">&times;</button>
+    </div>
+    <form method="POST" action="{{ url_for('venue.add_venue') }}">
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Venue Name *</label>
+          <input type="text" name="name" class="form-control" placeholder="e.g. Seminar Hall B" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Location *</label>
+          <input type="text" name="location" class="form-control" placeholder="e.g. Main Academic Block - Floor 1" required>
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+          <div class="form-group">
+            <label class="form-label">Capacity *</label>
+            <input type="number" name="capacity" class="form-control" placeholder="300" min="1" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Status</label>
+            <select name="status" class="form-select">
+              <option value="Available" selected>Available</option>
+              <option value="Maintenance">Maintenance</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('addVenueModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Add Venue</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal: Edit Venue -->
+<div class="modal-backdrop" id="editVenueModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 class="modal-title">Edit Venue</h3>
+      <button class="toast-close" onclick="closeModal('editVenueModal')">&times;</button>
+    </div>
+    <form id="editVenueForm" method="POST" action="">
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Venue Name *</label>
+          <input type="text" id="editVenueName" name="name" class="form-control" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Location *</label>
+          <input type="text" id="editVenueLocation" name="location" class="form-control" required>
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+          <div class="form-group">
+            <label class="form-label">Capacity *</label>
+            <input type="number" id="editVenueCapacity" name="capacity" class="form-control" min="1" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Status</label>
+            <select id="editVenueStatus" name="status" class="form-select">
+              <option value="Available">Available</option>
+              <option value="Maintenance">Maintenance</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('editVenueModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  function openEditVenueModal(btn) {
+    const id = btn.getAttribute('data-id');
+    const name = btn.getAttribute('data-name');
+    const capacity = btn.getAttribute('data-capacity');
+    const location = btn.getAttribute('data-location');
+    const status = btn.getAttribute('data-status');
+
+    document.getElementById('editVenueForm').action = `/venues/${id}/edit`;
+    document.getElementById('editVenueName').value = name;
+    document.getElementById('editVenueCapacity').value = capacity;
+    document.getElementById('editVenueLocation').value = location;
+    document.getElementById('editVenueStatus').value = status;
+    openModal('editVenueModal');
+  }
+</script>
+{% endblock %}

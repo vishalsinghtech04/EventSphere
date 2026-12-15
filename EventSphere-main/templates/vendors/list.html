@@ -1,0 +1,206 @@
+{% extends 'base.html' %}
+
+{% block page_title %}Vendor Management{% endblock %}
+
+{% block content %}
+<div class="card" style="margin-bottom: 24px;">
+  <!-- Filter & Search Bar -->
+  <form action="{{ url_for('vendor.list_vendors') }}" method="GET" style="display: grid; grid-template-columns: 2fr 1fr auto; gap: 16px; align-items: end;">
+    <div class="form-group" style="margin-bottom: 0;">
+      <label class="form-label">Search Vendor</label>
+      <input type="text" name="search" class="form-input" placeholder="Search vendor name or ID..." value="{{ current_search }}">
+    </div>
+
+    <div class="form-group" style="margin-bottom: 0;">
+      <label class="form-label">Service Type</label>
+      <select name="service" class="form-select">
+        <option value="">All Services</option>
+        {% for st in service_types %}
+          <option value="{{ st }}" {% if current_service == st %}selected{% endif %}>{{ st }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div>
+      <button type="submit" class="btn btn-primary"><i class="fa-solid fa-filter"></i> Filter</button>
+      <button type="button" class="btn btn-secondary" onclick="document.getElementById('addVendorModal').style.display='flex'">
+        <i class="fa-solid fa-plus"></i> Add Vendor
+      </button>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h3 class="card-title"><i class="fa-solid fa-truck-field text-accent" style="margin-right: 8px;"></i> Service Vendors Directory ({{ vendors|length }})</h3>
+  </div>
+
+  {% if vendors %}
+    <div class="table-responsive">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Vendor ID</th>
+            <th>Vendor Name</th>
+            <th>Service Type</th>
+            <th>Contact Details</th>
+            <th>Availability</th>
+            <th>Avg Rating</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for v in vendors %}
+            <tr>
+              <td><code>{{ v.vendor_id }}</code></td>
+              <td><strong>{{ v.name }}</strong></td>
+              <td><span class="badge badge-secondary">{{ v.service_type }}</span></td>
+              <td>
+                <small><i class="fa-solid fa-phone"></i> {{ v.contact_number }}</small><br>
+                <small class="text-muted"><i class="fa-solid fa-envelope"></i> {{ v.email }}</small>
+              </td>
+              <td>
+                <span class="badge {% if v.availability == 'Available' %}badge-success{% elif v.availability == 'Busy' %}badge-warning{% else %}badge-danger{% endif %}">
+                  {{ v.availability }}
+                </span>
+              </td>
+              <td>
+                {% set rating = v.average_rating() %}
+                {% if rating > 0 %}
+                  <span style="color: #f59e0b; font-weight: 600;"><i class="fa-solid fa-star"></i> {{ rating }}/5</span>
+                {% else %}
+                  <span class="text-muted">Unrated</span>
+                {% endif %}
+              </td>
+              <td>
+                <div style="display: flex; gap: 6px;">
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="editVendor('{{ v.id }}', '{{ v.name|escape }}', '{{ v.service_type }}', '{{ v.contact_number }}', '{{ v.email }}', '{{ v.availability }}')">
+                    <i class="fa-solid fa-pen"></i>
+                  </button>
+                  <form action="{{ url_for('vendor.delete_vendor', vendor_id=v.id) }}" method="POST" onsubmit="return confirm('Delete vendor {{ v.name }}?');">
+                    <button type="submit" class="btn btn-secondary btn-sm" style="color: #ef4444;"><i class="fa-solid fa-trash"></i></button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="text-muted" style="text-align: center; padding: 32px;">No vendors found.</p>
+  {% endif %}
+</div>
+
+<!-- Modal: Add Vendor -->
+<div id="addVendorModal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); align-items: center; justify-content: center; z-index: 1000;">
+  <div class="card" style="width: 500px; max-width: 90vw;">
+    <div class="card-header">
+      <h3 class="card-title">Add New Service Vendor</h3>
+      <button type="button" class="toast-close" onclick="document.getElementById('addVendorModal').style.display='none'">&times;</button>
+    </div>
+    <form action="{{ url_for('vendor.add_vendor') }}" method="POST" class="form">
+      <div class="form-group">
+        <label class="form-label">Vendor Name *</label>
+        <input type="text" name="name" class="form-input" placeholder="e.g. ABC Catering Services" required>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Service Type *</label>
+        <select name="service_type" class="form-select" required>
+          {% for st in service_types %}
+            <option value="{{ st }}">{{ st }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Contact Number *</label>
+        <input type="tel" name="contact_number" class="form-input" placeholder="e.g. 9876543210" required>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Email *</label>
+        <input type="email" name="email" class="form-input" placeholder="e.g. contact@abccatering.com" required>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Availability</label>
+        <select name="availability" class="form-select">
+          <option value="Available">Available</option>
+          <option value="Busy">Busy</option>
+          <option value="Unavailable">Unavailable</option>
+        </select>
+      </div>
+
+      <div class="form-actions" style="margin-top: 16px;">
+        <button type="button" class="btn btn-secondary" onclick="document.getElementById('addVendorModal').style.display='none'">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Vendor</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal: Edit Vendor -->
+<div id="editVendorModal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); align-items: center; justify-content: center; z-index: 1000;">
+  <div class="card" style="width: 500px; max-width: 90vw;">
+    <div class="card-header">
+      <h3 class="card-title">Edit Vendor Details</h3>
+      <button type="button" class="toast-close" onclick="document.getElementById('editVendorModal').style.display='none'">&times;</button>
+    </div>
+    <form id="editVendorForm" method="POST" class="form">
+      <div class="form-group">
+        <label class="form-label">Vendor Name *</label>
+        <input type="text" name="name" id="edit_name" class="form-input" required>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Service Type *</label>
+        <select name="service_type" id="edit_service_type" class="form-select" required>
+          {% for st in service_types %}
+            <option value="{{ st }}">{{ st }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Contact Number *</label>
+        <input type="tel" name="contact_number" id="edit_contact_number" class="form-input" required>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Email *</label>
+        <input type="email" name="email" id="edit_email" class="form-input" required>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Availability</label>
+        <select name="availability" id="edit_availability" class="form-select">
+          <option value="Available">Available</option>
+          <option value="Busy">Busy</option>
+          <option value="Unavailable">Unavailable</option>
+        </select>
+      </div>
+
+      <div class="form-actions" style="margin-top: 16px;">
+        <button type="button" class="btn btn-secondary" onclick="document.getElementById('editVendorModal').style.display='none'">Cancel</button>
+        <button type="submit" class="btn btn-primary">Update Vendor</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  function editVendor(id, name, service, contact, email, availability) {
+    document.getElementById('editVendorForm').action = "/vendors/" + id + "/edit";
+    document.getElementById('edit_name').value = name;
+    document.getElementById('edit_service_type').value = service;
+    document.getElementById('edit_contact_number').value = contact;
+    document.getElementById('edit_email').value = email;
+    document.getElementById('edit_availability').value = availability;
+    document.getElementById('editVendorModal').style.display = 'flex';
+  }
+</script>
+{% endblock %}

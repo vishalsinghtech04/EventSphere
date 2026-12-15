@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EventSphere - Enterprise Event Planning SaaS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <style>
+    body {
+      background-color: #0f172a;
+      color: #f8fafc;
+      display: block;
+      min-height: 100vh;
+    }
+    .landing-nav {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 24px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .brand-logo {
+      font-size: 22px;
+      font-weight: 800;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .hero-section {
+      max-width: 1100px;
+      margin: 60px auto 40px auto;
+      text-align: center;
+      padding: 0 20px;
+    }
+    .hero-tag {
+      display: inline-block;
+      padding: 6px 16px;
+      background: rgba(37, 99, 235, 0.15);
+      border: 1px solid rgba(59, 130, 246, 0.4);
+      color: #60a5fa;
+      font-size: 13px;
+      font-weight: 600;
+      border-radius: 9999px;
+      margin-bottom: 24px;
+    }
+    .hero-title {
+      font-size: 54px;
+      font-weight: 800;
+      color: #ffffff;
+      line-height: 1.15;
+      margin-bottom: 20px;
+      letter-spacing: -0.03em;
+    }
+    .hero-subtitle {
+      font-size: 18px;
+      color: #94a3b8;
+      max-width: 720px;
+      margin: 0 auto 36px auto;
+      line-height: 1.6;
+    }
+    .hero-cta {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+    }
+    .features-grid {
+      max-width: 1200px;
+      margin: 80px auto;
+      padding: 0 20px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 24px;
+    }
+    .feature-card {
+      background: #1e293b;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: var(--radius-lg);
+      padding: 32px;
+      transition: var(--transition);
+    }
+    .feature-card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(59, 130, 246, 0.5);
+    }
+    .feature-icon {
+      width: 52px;
+      height: 52px;
+      background: rgba(37, 99, 235, 0.2);
+      color: #3b82f6;
+      border-radius: var(--radius-md);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      margin-bottom: 20px;
+    }
+    .feature-card h3 {
+      color: #ffffff;
+      font-size: 20px;
+      margin-bottom: 10px;
+    }
+    .feature-card p {
+      color: #94a3b8;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+    footer {
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 30px 20px;
+      text-align: center;
+      color: #64748b;
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+
+  <header class="landing-nav">
+    <div class="brand-logo">
+      <i class="fa-solid fa-cubes-stacked" style="color: #3b82f6;"></i>
+      EVENTSPHERE
+    </div>
+    <div>
+      <a href="{{ url_for('main.dashboard') }}" class="btn btn-primary">
+        Dashboard <i class="fa-solid fa-arrow-right"></i>
+      </a>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero-section">
+      <span class="hero-tag">Infosys Springboard Project</span>
+      <h1 class="hero-title">Plan. Organize. Execute.</h1>
+      <p class="hero-subtitle">
+        EventSphere brings event planning, venue management, resource allocation and conflict-free scheduling into one centralized enterprise platform.
+      </p>
+
+      <div class="hero-cta">
+        <a href="{{ url_for('main.dashboard') }}" class="btn btn-primary btn-lg">
+          Get Started <i class="fa-solid fa-rocket"></i>
+        </a>
+        <a href="{{ url_for('event.list_events') }}" class="btn btn-secondary btn-lg">
+          View Events <i class="fa-solid fa-calendar-days"></i>
+        </a>
+      </div>
+    </section>
+
+    <section class="features-grid">
+      <div class="feature-card">
+        <div class="feature-icon"><i class="fa-solid fa-calendar-check"></i></div>
+        <h3>Smart Event Planning</h3>
+        <p>Streamline event lifecycle management from initial planning to completed execution with full database persistence.</p>
+      </div>
+
+      <div class="feature-card">
+        <div class="feature-icon"><i class="fa-solid fa-building-user"></i></div>
+        <h3>Venue Management</h3>
+        <p>Maintain venues, capacities, and locations. Filter venues dynamically by expected participant count and availability.</p>
+      </div>
+
+      <div class="feature-card">
+        <div class="feature-icon"><i class="fa-solid fa-boxes-packing"></i></div>
+        <h3>Resource Allocation</h3>
+        <p>Track AV gear, chairs, projectors, laptops, and staff with real-time stock steppers and conflict validation.</p>
+      </div>
+
+      <div class="feature-card">
+        <div class="feature-icon"><i class="fa-solid fa-shield-halved"></i></div>
+        <h3>Conflict Detection</h3>
+        <p>Automated validation engine prevents double-booking venues and over-allocating limited equipment.</p>
+      </div>
+
+      <div class="feature-card">
+        <div class="feature-icon"><i class="fa-solid fa-clock"></i></div>
+        <h3>Visual Scheduling</h3>
+        <p>Chronological timeline schedule view displaying status indicators and instantaneous overlap detection alerts.</p>
+      </div>
+
+      <div class="feature-card">
+        <div class="feature-icon"><i class="fa-solid fa-chart-line"></i></div>
+        <h3>Analytics & Reports</h3>
+        <p>Generate reports on total budget, venue utilization rates, and resource consumption stats.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    &copy; 2026 EventSphere – Event Planning & Resource Management System. Built for Infosys Springboard.
+  </footer>
+
+</body>
+</html>

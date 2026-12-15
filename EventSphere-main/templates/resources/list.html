@@ -1,0 +1,154 @@
+{% extends 'base.html' %}
+
+{% block page_title %}Resource Management{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-header">
+    <h3 class="card-title">Resource Inventory & Equipment</h3>
+    <button class="btn btn-primary" onclick="openModal('addResourceModal')">
+      <i class="fa-solid fa-plus"></i> Add New Resource
+    </button>
+  </div>
+
+  <!-- Search Filter -->
+  <form method="GET" action="{{ url_for('resource.list_resources') }}" style="margin-bottom: 24px; display: flex; gap: 12px;">
+    <input type="text" name="search" class="form-control" placeholder="Search resource equipment..." value="{{ current_search }}" style="max-width: 400px;">
+    <button type="submit" class="btn btn-secondary">Search</button>
+  </form>
+
+  <div class="table-responsive">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Resource ID</th>
+          <th>Resource Name</th>
+          <th>Total Owned</th>
+          <th>Currently Allocated</th>
+          <th>Available Stock</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in resources %}
+          <tr>
+            <td>#{{ r.id }}</td>
+            <td><strong>{{ r.name }}</strong></td>
+            <td>{{ r.total_quantity }}</td>
+            <td>{{ r.allocated_quantity }}</td>
+            <td><strong style="color: var(--accent);">{{ r.available_quantity }}</strong></td>
+            <td>
+              <span class="badge {% if r.status == 'Available' %}badge-success{% elif r.status == 'Partially Available' %}badge-warning{% else %}badge-danger{% endif %}">
+                {{ r.status }}
+              </span>
+            </td>
+            <td>
+              <div style="display: flex; gap: 6px;">
+                <button class="btn btn-secondary btn-sm"
+                        data-id="{{ r.id }}"
+                        data-name="{{ r.name }}"
+                        data-quantity="{{ r.total_quantity }}"
+                        data-status="{{ r.status }}"
+                        onclick="openEditResourceModal(this)">
+                  <i class="fa-solid fa-pen"></i> Edit
+                </button>
+                <form method="POST" action="{{ url_for('resource.delete_resource', resource_id=r.id) }}" onsubmit="return confirm('Are you sure you want to remove this resource?');" style="display: inline;">
+                  <button type="submit" class="btn btn-danger btn-sm"><i class="fa-solid fa-trash"></i></button>
+                </form>
+              </div>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Modal: Add Resource -->
+<div class="modal-backdrop" id="addResourceModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 class="modal-title">Add New Resource</h3>
+      <button class="toast-close" onclick="closeModal('addResourceModal')">&times;</button>
+    </div>
+    <form method="POST" action="{{ url_for('resource.add_resource') }}">
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Resource Name *</label>
+          <input type="text" name="name" class="form-control" placeholder="e.g. 4K Video Camera" required>
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+          <div class="form-group">
+            <label class="form-label">Total Quantity *</label>
+            <input type="number" name="total_quantity" class="form-control" placeholder="5" min="1" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Status</label>
+            <select name="status" class="form-select">
+              <option value="Available" selected>Available</option>
+              <option value="Unavailable">Unavailable</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('addResourceModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Add Resource</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal: Edit Resource -->
+<div class="modal-backdrop" id="editResourceModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 class="modal-title">Edit Resource</h3>
+      <button class="toast-close" onclick="closeModal('editResourceModal')">&times;</button>
+    </div>
+    <form id="editResourceForm" method="POST" action="">
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Resource Name *</label>
+          <input type="text" id="editResourceName" name="name" class="form-control" required>
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+          <div class="form-group">
+            <label class="form-label">Total Quantity *</label>
+            <input type="number" id="editResourceTotalQuantity" name="total_quantity" class="form-control" min="1" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Status</label>
+            <select id="editResourceStatus" name="status" class="form-select">
+              <option value="Available">Available</option>
+              <option value="Unavailable">Unavailable</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('editResourceModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  function openEditResourceModal(btn) {
+    const id = btn.getAttribute('data-id');
+    const name = btn.getAttribute('data-name');
+    const totalQty = btn.getAttribute('data-quantity');
+    const status = btn.getAttribute('data-status');
+
+    document.getElementById('editResourceForm').action = `/resources/${id}/edit`;
+    document.getElementById('editResourceName').value = name;
+    document.getElementById('editResourceTotalQuantity').value = totalQty;
+    document.getElementById('editResourceStatus').value = status;
+    openModal('editResourceModal');
+  }
+</script>
+{% endblock %}

@@ -1,0 +1,269 @@
+{% extends 'base.html' %}
+
+{% block page_title %}Overview Dashboard{% endblock %}
+
+{% block content %}
+<!-- Quick Actions Bar -->
+<div class="quick-actions-bar">
+  <a href="{{ url_for('event.create_event') }}" class="btn btn-primary">
+    <i class="fa-solid fa-plus"></i> Create Event
+  </a>
+  <a href="{{ url_for('registration.register') }}" class="btn btn-secondary">
+    <i class="fa-solid fa-user-plus"></i> Register Participant
+  </a>
+  <a href="{{ url_for('attendance.checkin_page') }}" class="btn btn-secondary">
+    <i class="fa-solid fa-qrcode"></i> QR Check-in
+  </a>
+  <a href="{{ url_for('vendor.list_vendors') }}" class="btn btn-secondary">
+    <i class="fa-solid fa-truck-field"></i> Manage Vendors
+  </a>
+  <a href="{{ url_for('schedule.index') }}" class="btn btn-secondary">
+    <i class="fa-solid fa-calendar-week"></i> View Schedule
+  </a>
+  <a href="{{ url_for('report.index') }}" class="btn btn-secondary">
+    <i class="fa-solid fa-chart-column"></i> Reports
+  </a>
+</div>
+
+<!-- KPI Cards Grid -->
+<div class="kpi-grid">
+  <div class="kpi-card">
+    <div class="kpi-info">
+      <p>Total Events</p>
+      <h3>{{ stats.total_events }}</h3>
+    </div>
+    <div class="kpi-icon blue"><i class="fa-solid fa-calendar-days"></i></div>
+  </div>
+
+  <div class="kpi-card">
+    <div class="kpi-info">
+      <p>Upcoming Events</p>
+      <h3>{{ stats.upcoming_events }}</h3>
+    </div>
+    <div class="kpi-icon amber"><i class="fa-solid fa-clock"></i></div>
+  </div>
+
+  <div class="kpi-card">
+    <div class="kpi-info">
+      <p>Total Registrations</p>
+      <h3>{{ stats.total_registrations }}</h3>
+    </div>
+    <div class="kpi-icon green"><i class="fa-solid fa-address-card"></i></div>
+  </div>
+
+  <div class="kpi-card">
+    <div class="kpi-info">
+      <p>Checked In</p>
+      <h3>{{ stats.checked_in_participants }}</h3>
+    </div>
+    <div class="kpi-icon green"><i class="fa-solid fa-user-check"></i></div>
+  </div>
+
+  <div class="kpi-card">
+    <div class="kpi-info">
+      <p>Available Venues</p>
+      <h3>{{ stats.available_venues }} / {{ stats.total_venues }}</h3>
+    </div>
+    <div class="kpi-icon blue"><i class="fa-solid fa-building"></i></div>
+  </div>
+
+  <div class="kpi-card">
+    <div class="kpi-info">
+      <p>Available Resources</p>
+      <h3>{{ stats.available_resources_count }} / {{ stats.total_resources_count }}</h3>
+    </div>
+    <div class="kpi-icon purple"><i class="fa-solid fa-boxes-stacked"></i></div>
+  </div>
+
+  <div class="kpi-card">
+    <div class="kpi-info">
+      <p>Total Vendors</p>
+      <h3>{{ stats.total_vendors }}</h3>
+    </div>
+    <div class="kpi-icon amber"><i class="fa-solid fa-truck-field"></i></div>
+  </div>
+
+  <div class="kpi-card">
+    <div class="kpi-info">
+      <p>Total Budget</p>
+      <h3>₹{{ "{:,.2f}".format(stats.total_budget) }}</h3>
+    </div>
+    <div class="kpi-icon amber"><i class="fa-solid fa-indian-rupee-sign"></i></div>
+  </div>
+</div>
+
+<div style="display: grid; grid-template-columns: 2fr 1fr; gap: 24px; margin-bottom: 24px;">
+  <!-- Upcoming Events Section -->
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title"><i class="fa-solid fa-calendar-days text-accent" style="margin-right: 8px;"></i> Upcoming Schedule</h3>
+      <a href="{{ url_for('event.list_events') }}" class="btn btn-secondary btn-sm">View All</a>
+    </div>
+
+    {% if upcoming_events %}
+      <div class="table-responsive">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Event Name</th>
+              <th>Date & Time</th>
+              <th>Venue</th>
+              <th>Expected</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for event in upcoming_events %}
+              <tr>
+                <td><strong>{{ event.name }}</strong><br><small class="text-muted">{{ event.event_type }}</small></td>
+                <td>{{ event.event_date.strftime('%b %d, %Y') }}<br><small class="text-muted">{{ event.start_time.strftime('%I:%M %p') }} - {{ event.end_time.strftime('%I:%M %p') }}</small></td>
+                <td>{{ event.venue.name if event.venue else 'Unassigned' }}</td>
+                <td>{{ event.expected_participants }}</td>
+                <td>
+                  <span class="badge {% if event.status == 'Scheduled' %}badge-success{% elif event.status == 'Planning' %}badge-warning{% else %}badge-secondary{% endif %}">
+                    {{ event.status }}
+                  </span>
+                </td>
+                <td>
+                  <a href="{{ url_for('event.detail_event', event_id=event.id) }}" class="btn btn-secondary btn-sm" title="View Details"><i class="fa-solid fa-eye"></i></a>
+                  <a href="{{ url_for('registration.register', event_id=event.id) }}" class="btn btn-primary btn-sm" title="Register Student"><i class="fa-solid fa-user-plus"></i></a>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="text-muted" style="text-align: center; padding: 24px;">No upcoming events scheduled.</p>
+    {% endif %}
+  </div>
+
+  <!-- Sidebar Overview Widgets -->
+  <div>
+    <!-- Venue Availability -->
+    <div class="card" style="margin-bottom: 20px;">
+      <div class="card-header">
+        <h3 class="card-title"><i class="fa-solid fa-building text-accent" style="margin-right: 6px;"></i> Venue Status</h3>
+        <a href="{{ url_for('venue.list_venues') }}" class="btn btn-secondary btn-sm">Manage</a>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 10px;">
+        {% for v in venues[:3] %}
+          <div style="display: flex; align-items: center; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--border-color);">
+            <div>
+              <strong>{{ v.name }}</strong>
+              <div style="font-size: 12px; color: var(--text-muted);">Cap: {{ v.capacity }} | {{ v.location }}</div>
+            </div>
+            <span class="badge {% if v.status == 'Available' %}badge-success{% else %}badge-danger{% endif %}">{{ v.status }}</span>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Resource Availability -->
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title"><i class="fa-solid fa-boxes-stacked text-accent" style="margin-right: 6px;"></i> Resources</h3>
+        <a href="{{ url_for('resource.list_resources') }}" class="btn btn-secondary btn-sm">Manage</a>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 10px;">
+        {% for r in resources[:3] %}
+          <div style="display: flex; align-items: center; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--border-color);">
+            <div>
+              <strong>{{ r.name }}</strong>
+              <div style="font-size: 12px; color: var(--text-muted);">Stock: {{ r.available_quantity }} / {{ r.total_quantity }}</div>
+            </div>
+            <span class="badge {% if r.status == 'Available' %}badge-success{% elif r.status == 'Partially Available' %}badge-warning{% else %}badge-danger{% endif %}">
+              {{ r.status }}
+            </span>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px;">
+  <!-- Recent Registrations -->
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title"><i class="fa-solid fa-address-card text-accent" style="margin-right: 8px;"></i> Recent Registrations</h3>
+      <a href="{{ url_for('registration.list_registrations') }}" class="btn btn-secondary btn-sm">View All</a>
+    </div>
+    {% if recent_registrations %}
+      <div class="table-responsive">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Participant</th>
+              <th>Event</th>
+              <th>Ticket ID</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for reg in recent_registrations %}
+              <tr>
+                <td><strong>{{ reg.name }}</strong><br><small class="text-muted">{{ reg.email }}</small></td>
+                <td>{{ reg.event.name if reg.event else 'N/A' }}</td>
+                <td>
+                  {% if reg.ticket_id %}
+                    <a href="{{ url_for('ticket.view_ticket', ticket_id=reg.ticket_id) }}" class="badge badge-secondary"><i class="fa-solid fa-ticket"></i> {{ reg.ticket_id }}</a>
+                  {% else %}
+                    <span class="text-muted">-</span>
+                  {% endif %}
+                </td>
+                <td>
+                  <span class="badge {% if reg.attendance_status == 'Checked In' %}badge-success{% elif reg.attendance_status == 'Registered' %}badge-warning{% else %}badge-secondary{% endif %}">
+                    {{ reg.attendance_status }}
+                  </span>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="text-muted" style="text-align: center; padding: 24px;">No registrations recorded yet.</p>
+    {% endif %}
+  </div>
+
+  <!-- Recent Vendor Assignments -->
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title"><i class="fa-solid fa-handshake text-accent" style="margin-right: 8px;"></i> Vendor Assignments</h3>
+      <a href="{{ url_for('vendor.assignments') }}" class="btn btn-secondary btn-sm">Manage</a>
+    </div>
+    {% if recent_vendor_assignments %}
+      <div class="table-responsive">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Vendor</th>
+              <th>Service</th>
+              <th>Event</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for asn in recent_vendor_assignments %}
+              <tr>
+                <td><strong>{{ asn.vendor.name if asn.vendor else 'N/A' }}</strong></td>
+                <td>{{ asn.service }}</td>
+                <td>{{ asn.event.name if asn.event else 'N/A' }}</td>
+                <td>
+                  <span class="badge {% if asn.status == 'Confirmed' %}badge-success{% elif asn.status == 'Completed' %}badge-success{% elif asn.status == 'Assigned' %}badge-warning{% else %}badge-danger{% endif %}">
+                    {{ asn.status }}
+                  </span>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="text-muted" style="text-align: center; padding: 24px;">No vendor assignments recorded yet.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

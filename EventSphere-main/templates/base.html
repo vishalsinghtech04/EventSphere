@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}EventSphere - Event Planning & Resource Management{% endblock %}</title>
+  
+  <!-- Google Fonts & Icon CSS -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  
+  <!-- Custom Stylesheets -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+  <!-- Flash Toast Notifications -->
+  <div class="flash-container">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="flash-toast {{ category }}">
+            <div>
+              <strong>
+                {% if category == 'danger' %}
+                  <i class="fa-solid fa-triangle-exclamation"></i>
+                {% elif category == 'success' %}
+                  <i class="fa-solid fa-circle-check"></i>
+                {% else %}
+                  <i class="fa-solid fa-circle-info"></i>
+                {% endif %}
+              </strong>
+              <span>{{ message }}</span>
+            </div>
+            <button class="toast-close">&times;</button>
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+  </div>
+
+  <div class="app-wrapper">
+    <!-- Sidebar Navigation (Requirement 19) -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <a href="{{ url_for('main.landing') }}" class="sidebar-logo">
+          <i class="fa-solid fa-cubes-stacked text-accent" style="color: #3b82f6;"></i>
+          EVENTSPHERE
+        </a>
+      </div>
+
+      <nav class="sidebar-nav">
+        <div class="nav-section-title">MAIN</div>
+        <a href="{{ url_for('main.dashboard') }}" class="nav-item {% if request.endpoint == 'main.dashboard' %}active{% endif %}">
+          <i class="fa-solid fa-chart-pie"></i>
+          Dashboard
+        </a>
+
+        <div class="nav-section-title">EVENT MANAGEMENT</div>
+        <a href="{{ url_for('event.list_events') }}" class="nav-item {% if request.endpoint == 'event.list_events' %}active{% endif %}">
+          <i class="fa-solid fa-calendar-days"></i>
+          Events
+        </a>
+        <a href="{{ url_for('event.create_event') }}" class="nav-item {% if request.endpoint == 'event.create_event' %}active{% endif %}">
+          <i class="fa-solid fa-calendar-plus"></i>
+          Create Event
+        </a>
+        <a href="{{ url_for('schedule.index') }}" class="nav-item {% if request.endpoint == 'schedule.index' %}active{% endif %}">
+          <i class="fa-solid fa-clock"></i>
+          Schedule
+        </a>
+
+        <div class="nav-section-title">REGISTRATIONS & TICKETS</div>
+        <a href="{{ url_for('registration.list_registrations') }}" class="nav-item {% if request.endpoint == 'registration.list_registrations' %}active{% endif %}">
+          <i class="fa-solid fa-users-rectangle"></i>
+          All Registrations
+        </a>
+        <a href="{{ url_for('registration.register') }}" class="nav-item {% if request.endpoint == 'registration.register' %}active{% endif %}">
+          <i class="fa-solid fa-user-plus"></i>
+          Register Participant
+        </a>
+        <a href="{{ url_for('attendance.index') }}" class="nav-item {% if request.endpoint == 'attendance.index' %}active{% endif %}">
+          <i class="fa-solid fa-clipboard-user"></i>
+          Attendance
+        </a>
+        <a href="{{ url_for('attendance.checkin_page') }}" class="nav-item {% if request.endpoint == 'attendance.checkin_page' %}active{% endif %}">
+          <i class="fa-solid fa-qrcode"></i>
+          QR Check-in
+        </a>
+
+        <div class="nav-section-title">RESOURCES & VENDORS</div>
+        <a href="{{ url_for('venue.list_venues') }}" class="nav-item {% if request.endpoint == 'venue.list_venues' %}active{% endif %}">
+          <i class="fa-solid fa-building"></i>
+          Venues
+        </a>
+        <a href="{{ url_for('resource.list_resources') }}" class="nav-item {% if request.endpoint == 'resource.list_resources' %}active{% endif %}">
+          <i class="fa-solid fa-boxes-stacked"></i>
+          Resources
+        </a>
+        <a href="{{ url_for('vendor.list_vendors') }}" class="nav-item {% if request.endpoint == 'vendor.list_vendors' %}active{% endif %}">
+          <i class="fa-solid fa-truck-field"></i>
+          Vendors
+        </a>
+        <a href="{{ url_for('vendor.assignments') }}" class="nav-item {% if request.endpoint == 'vendor.assignments' %}active{% endif %}">
+          <i class="fa-solid fa-handshake"></i>
+          Vendor Assignments
+        </a>
+        <a href="{{ url_for('vendor.performance') }}" class="nav-item {% if request.endpoint == 'vendor.performance' %}active{% endif %}">
+          <i class="fa-solid fa-star"></i>
+          Vendor Performance
+        </a>
+
+        <div class="nav-section-title">ANALYTICS & SYSTEM</div>
+        <a href="{{ url_for('report.index') }}" class="nav-item {% if request.endpoint == 'report.index' %}active{% endif %}">
+          <i class="fa-solid fa-chart-column"></i>
+          Reports
+        </a>
+        <a href="{{ url_for('notification.list_notifications') }}" class="nav-item {% if request.endpoint == 'notification.list_notifications' %}active{% endif %}">
+          <i class="fa-solid fa-bell"></i>
+          Notifications
+          {% if unread_notifications_count and unread_notifications_count > 0 %}
+            <span class="badge badge-danger" style="margin-left: auto; font-size: 11px; padding: 2px 6px; border-radius: 10px;">{{ unread_notifications_count }}</span>
+          {% endif %}
+        </a>
+      </nav>
+    </aside>
+
+    <!-- Main Workspace Area -->
+    <main class="main-content">
+      <header class="top-bar">
+        <div class="top-bar-left">
+          <button class="mobile-menu-toggle" id="mobileMenuToggle">
+            <i class="fa-solid fa-bars"></i>
+          </button>
+          <h1 class="page-title">{% block page_title %}Dashboard{% endblock %}</h1>
+        </div>
+
+        <div style="display: flex; align-items: center; gap: 16px;">
+          <a href="{{ url_for('notification.list_notifications') }}" class="btn btn-secondary btn-sm" title="Notifications" style="position: relative;">
+            <i class="fa-solid fa-bell"></i>
+            {% if unread_notifications_count and unread_notifications_count > 0 %}
+              <span style="position: absolute; top: -5px; right: -5px; background-color: #ef4444; color: white; font-size: 10px; border-radius: 50%; width: 16px; height: 16px; display: flex; align-items: center; justify-content: center; font-weight: bold;">{{ unread_notifications_count }}</span>
+            {% endif %}
+          </a>
+          <a href="{{ url_for('registration.register') }}" class="btn btn-secondary btn-sm">
+            <i class="fa-solid fa-user-plus"></i> Register
+          </a>
+          <a href="{{ url_for('event.create_event') }}" class="btn btn-primary btn-sm">
+            <i class="fa-solid fa-plus"></i> Create Event
+          </a>
+        </div>
+      </header>
+
+      <div class="content-body">
+        {% block content %}{% endblock %}
+      </div>
+    </main>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

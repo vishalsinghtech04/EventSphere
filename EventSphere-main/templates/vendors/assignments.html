@@ -1,0 +1,136 @@
+{% extends 'base.html' %}
+
+{% block page_title %}Vendor Event Assignments{% endblock %}
+
+{% block content %}
+<div class="card" style="margin-bottom: 24px;">
+  <!-- Filter & Assign Bar -->
+  <form action="{{ url_for('vendor.assignments') }}" method="GET" style="display: grid; grid-template-columns: 2fr auto; gap: 16px; align-items: end;">
+    <div class="form-group" style="margin-bottom: 0;">
+      <label class="form-label">Filter by Event</label>
+      <select name="event_id" class="form-select" onchange="this.form.submit()">
+        <option value="">All Events</option>
+        {% for ev in events %}
+          <option value="{{ ev.id }}" {% if current_event and current_event|int == ev.id %}selected{% endif %}>{{ ev.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div>
+      <button type="button" class="btn btn-primary" onclick="document.getElementById('assignVendorModal').style.display='flex'">
+        <i class="fa-solid fa-plus"></i> Assign Vendor to Event
+      </button>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h3 class="card-title"><i class="fa-solid fa-handshake text-accent" style="margin-right: 8px;"></i> Vendor Assignments ({{ assignments|length }})</h3>
+  </div>
+
+  {% if assignments %}
+    <div class="table-responsive">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Assignment ID</th>
+            <th>Event Name</th>
+            <th>Vendor Name</th>
+            <th>Service Provided</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for asn in assignments %}
+            <tr>
+              <td><code>{{ asn.assignment_id }}</code></td>
+              <td><strong>{{ asn.event.name if asn.event else 'N/A' }}</strong></td>
+              <td>{{ asn.vendor.name if asn.vendor else 'N/A' }}</td>
+              <td><span class="badge badge-secondary">{{ asn.service }}</span></td>
+              <td>
+                <form action="{{ url_for('vendor.update_assignment_status', assignment_id=asn.id) }}" method="POST" style="display: inline-block;">
+                  <select name="status" onchange="this.form.submit()" class="form-select" style="padding: 4px 8px; font-size: 13px; width: auto;">
+                    {% for st in statuses %}
+                      <option value="{{ st }}" {% if asn.status == st %}selected{% endif %}>{{ st }}</option>
+                    {% endfor %}
+                  </select>
+                </form>
+              </td>
+              <td>
+                <form action="{{ url_for('vendor.remove_assignment', assignment_id=asn.id) }}" method="POST" onsubmit="return confirm('Remove vendor assignment?');">
+                  <button type="submit" class="btn btn-secondary btn-sm" style="color: #ef4444;"><i class="fa-solid fa-trash"></i> Remove</button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="text-muted" style="text-align: center; padding: 32px;">No vendor assignments recorded.</p>
+  {% endif %}
+</div>
+
+<!-- Modal: Assign Vendor -->
+<div id="assignVendorModal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); align-items: center; justify-content: center; z-index: 1000;">
+  <div class="card" style="width: 500px; max-width: 90vw;">
+    <div class="card-header">
+      <h3 class="card-title">Assign Vendor to Event</h3>
+      <button type="button" class="toast-close" onclick="document.getElementById('assignVendorModal').style.display='none'">&times;</button>
+    </div>
+    <form action="{{ url_for('vendor.assign_vendor') }}" method="POST" class="form">
+      <div class="form-group">
+        <label class="form-label">Select Event *</label>
+        <select name="event_id" class="form-select" required>
+          <option value="">-- Choose Event --</option>
+          {% for ev in events %}
+            <option value="{{ ev.id }}">{{ ev.name }} ({{ ev.event_date.strftime('%b %d, %Y') }})</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Select Vendor *</label>
+        <select name="vendor_id" id="vendor_select" class="form-select" onchange="updateServiceDefault()" required>
+          <option value="">-- Choose Vendor --</option>
+          {% for v in vendors %}
+            <option value="{{ v.id }}" data-service="{{ v.service_type }}">{{ v.name }} ({{ v.service_type }})</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Service Description *</label>
+        <input type="text" name="service" id="service_input" class="form-input" placeholder="e.g. Stage Sound & Audio Mixers" required>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Initial Status</label>
+        <select name="status" class="form-select">
+          <option value="Assigned">Assigned</option>
+          <option value="Confirmed">Confirmed</option>
+        </select>
+      </div>
+
+      <div class="form-actions" style="margin-top: 16px;">
+        <button type="button" class="btn btn-secondary" onclick="document.getElementById('assignVendorModal').style.display='none'">Cancel</button>
+        <button type="submit" class="btn btn-primary">Assign Vendor</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  function updateServiceDefault() {
+    const sel = document.getElementById('vendor_select');
+    const opt = sel.options[sel.selectedIndex];
+    if (opt && opt.dataset.service) {
+      document.getElementById('service_input').value = opt.dataset.service + ' Service';
+    }
+  }
+</script>
+{% endblock %}

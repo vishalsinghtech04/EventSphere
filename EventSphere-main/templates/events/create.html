@@ -1,0 +1,238 @@
+{% extends 'base.html' %}
+
+{% block page_title %}Create New Event{% endblock %}
+
+{% block extra_css %}
+<style>
+  .wizard-pills {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 28px;
+    border-bottom: 2px solid var(--border-color);
+    padding-bottom: 12px;
+  }
+  .step-pill {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .step-pill.active {
+    color: var(--accent);
+  }
+  .step-pill.completed {
+    color: var(--success);
+  }
+  .step-pill .step-num {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: #e2e8f0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+  }
+  .step-pill.active .step-num {
+    background: var(--accent);
+    color: #ffffff;
+  }
+  .step-pill.completed .step-num {
+    background: var(--success);
+    color: #ffffff;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width: 900px; margin: 0 auto;">
+  <!-- Wizard Step Indicator Header -->
+  <div class="wizard-pills">
+    <div class="step-pill active" id="stepPill1">
+      <span class="step-num">1</span> Event Information
+    </div>
+    <div class="step-pill" id="stepPill2">
+      <span class="step-num">2</span> Select Venue
+    </div>
+    <div class="step-pill" id="stepPill3">
+      <span class="step-num">3</span> Allocate Resources
+    </div>
+    <div class="step-pill" id="stepPill4">
+      <span class="step-num">4</span> Confirmation Summary
+    </div>
+  </div>
+
+  <form id="createEventForm" method="POST" action="{{ url_for('event.create_event') }}">
+    <input type="hidden" id="selectedVenueId" name="venue_id" value="{{ form_data.get('venue_id', '') }}">
+
+    <!-- STEP 1: Event Information -->
+    <div id="wizardStep1">
+      <h3 style="margin-bottom: 20px;">1. Basic Event Information</h3>
+      
+      <div class="form-group">
+        <label class="form-label" for="eventName">Event Name *</label>
+        <input type="text" class="form-control" id="eventName" name="name" placeholder="e.g. Annual Technical Symposium 2026" value="{{ form_data.get('name', '') }}" required>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+        <div class="form-group">
+          <label class="form-label" for="eventType">Event Type *</label>
+          <select class="form-select" id="eventType" name="event_type">
+            <option value="Conference">Conference</option>
+            <option value="Seminar" selected>Seminar</option>
+            <option value="Workshop">Workshop</option>
+            <option value="Technical Session">Technical Session</option>
+            <option value="Cultural">Cultural</option>
+            <option value="Networking">Networking</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="status">Initial Status</label>
+          <select class="form-select" id="status" name="status">
+            <option value="Scheduled" selected>Scheduled</option>
+            <option value="Planning">Planning</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px;">
+        <div class="form-group">
+          <label class="form-label" for="eventDate">Date *</label>
+          <input type="date" class="form-control" id="eventDate" name="event_date" value="{{ form_data.get('event_date', '') }}" required>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="startTime">Start Time *</label>
+          <input type="time" class="form-control" id="startTime" name="start_time" value="{{ form_data.get('start_time', '10:00') }}" required>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="endTime">End Time *</label>
+          <input type="time" class="form-control" id="endTime" name="end_time" value="{{ form_data.get('end_time', '12:00') }}" required>
+        </div>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+        <div class="form-group">
+          <label class="form-label" for="expectedParticipants">Expected Participants *</label>
+          <input type="number" class="form-control" id="expectedParticipants" name="expected_participants" min="1" placeholder="e.g. 150" value="{{ form_data.get('expected_participants', '100') }}" required>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="budget">Budget (₹)</label>
+          <input type="number" step="0.01" class="form-control" id="budget" name="budget" min="0" placeholder="e.g. 25000" value="{{ form_data.get('budget', '0.00') }}">
+        </div>
+      </div>
+    </div>
+
+    <!-- STEP 2: Venue Selection (Requirement 15 Cards UI) -->
+    <div id="wizardStep2" style="display: none;">
+      <h3 style="margin-bottom: 8px;">2. Select Venue</h3>
+      <p class="text-muted" style="margin-bottom: 20px;">
+        Selected Venue: <strong id="selectedVenueNameDisplay">None Selected</strong>
+      </p>
+
+      <div class="venue-grid">
+        {% for v in venues %}
+          <div class="venue-card selectable" id="venueCard_{{ v.id }}" onclick="selectVenueCard({{ v.id }}, '{{ v.name }}', {{ v.capacity }})">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px;">
+              <h4 style="font-size: 16px; margin: 0;">{{ v.name }}</h4>
+              <span class="badge badge-success" id="venueStatus_{{ v.id }}">Available</span>
+            </div>
+            <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 6px;">
+              <i class="fa-solid fa-location-dot"></i> {{ v.location }}
+            </p>
+            <p style="font-size: 13px; font-weight: 600; color: var(--primary);" id="venueReason_{{ v.id }}">
+              Capacity: {{ v.capacity }}
+            </p>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- STEP 3: Resource Selection (Requirement 16 Steppers UI) -->
+    <div id="wizardStep3" style="display: none;">
+      <h3 style="margin-bottom: 12px;">3. Allocate Resources</h3>
+      <p class="text-muted" style="margin-bottom: 20px;">Select quantities of equipment and staff required for this event.</p>
+
+      <div class="table-responsive">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Resource Name</th>
+              <th>Available Stock</th>
+              <th>Status</th>
+              <th>Required Quantity</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in resources %}
+              <tr>
+                <td><strong>{{ r.name }}</strong></td>
+                <td>{{ r.available_quantity }} / {{ r.total_quantity }}</td>
+                <td>
+                  <span class="badge {% if r.available_quantity > 0 %}badge-success{% else %}badge-danger{% endif %}">
+                    {{ r.status }}
+                  </span>
+                </td>
+                <td>
+                  <div class="stepper-control">
+                    <button type="button" class="stepper-btn" onclick="adjustResourceQty({{ r.id }}, -1, {{ r.available_quantity }})">-</button>
+                    <input type="text" readonly id="resourceInput_{{ r.id }}" name="resource_{{ r.id }}" class="stepper-input resource-qty-input" data-name="{{ r.name }}" value="{{ form_data.get('resource_' ~ r.id, '0') }}">
+                    <button type="button" class="stepper-btn" onclick="adjustResourceQty({{ r.id }}, 1, {{ r.available_quantity }})">+</button>
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- STEP 4: Confirmation Summary -->
+    <div id="wizardStep4" style="display: none;">
+      <h3 style="margin-bottom: 16px;">4. Event Summary & Confirmation</h3>
+      
+      <div style="background: #f8fafc; border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 24px; margin-bottom: 20px;">
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+          <div><strong class="text-muted">Event Name:</strong> <span id="sumName">-</span></div>
+          <div><strong class="text-muted">Event Type:</strong> <span id="sumType">-</span></div>
+          <div><strong class="text-muted">Date:</strong> <span id="sumDate">-</span></div>
+          <div><strong class="text-muted">Time Window:</strong> <span id="sumTime">-</span></div>
+          <div><strong class="text-muted">Venue:</strong> <span id="sumVenue">-</span></div>
+          <div><strong class="text-muted">Expected Participants:</strong> <span id="sumParticipants">-</span></div>
+          <div><strong class="text-muted">Total Budget:</strong> <span id="sumBudget">-</span></div>
+        </div>
+
+        <hr style="margin: 16px 0; border: none; border-top: 1px solid var(--border-color);">
+
+        <strong class="text-muted">Allocated Resources:</strong>
+        <ul id="sumResourcesList" style="margin-top: 8px; padding-left: 20px; font-size: 14px;"></ul>
+      </div>
+    </div>
+
+    <!-- Navigation Buttons -->
+    <div style="display: flex; justify-content: space-between; margin-top: 28px; padding-top: 18px; border-top: 1px solid var(--border-color);">
+      <button type="button" class="btn btn-secondary" id="btnPrevStep" style="display: none;">
+        <i class="fa-solid fa-arrow-left"></i> Previous
+      </button>
+
+      <div>
+        <button type="button" class="btn btn-primary" id="btnNextStep">
+          Next Step <i class="fa-solid fa-arrow-right"></i>
+        </button>
+        <button type="submit" class="btn btn-primary" id="btnSubmitEvent" style="display: none;">
+          <i class="fa-solid fa-circle-check"></i> Confirm & Create Event
+        </button>
+      </div>
+    </div>
+  </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/create_event.js') }}"></script>
+{% endblock %}

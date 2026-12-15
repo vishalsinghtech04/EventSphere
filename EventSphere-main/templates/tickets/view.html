@@ -1,0 +1,203 @@
+{% extends 'base.html' %}
+
+{% block page_title %}Digital Entry Ticket{% endblock %}
+
+{% block extra_css %}
+<style>
+  .ticket-container {
+    max-width: 750px;
+    margin: 20px auto;
+    background: #ffffff;
+    border-radius: 16px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+    overflow: hidden;
+    border: 1fr solid #e2e8f0;
+  }
+
+  .ticket-header {
+    background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+    color: #ffffff;
+    padding: 28px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 4px solid #3b82f6;
+  }
+
+  .ticket-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: 1px;
+  }
+
+  .ticket-body {
+    padding: 32px;
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 24px;
+    align-items: center;
+  }
+
+  .ticket-info-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+
+  .info-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    color: #64748b;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    margin-bottom: 4px;
+  }
+
+  .info-value {
+    font-size: 15px;
+    font-weight: 600;
+    color: #0f172a;
+  }
+
+  .ticket-qr-box {
+    text-align: center;
+    border-left: 2px dashed #cbd5e1;
+    padding-left: 24px;
+  }
+
+  .ticket-qr-img {
+    width: 160px;
+    height: 160px;
+    border-radius: 8px;
+    border: 1px solid #cbd5e1;
+    padding: 6px;
+    background: #ffffff;
+  }
+
+  .ticket-footer {
+    background: #f8fafc;
+    padding: 16px 32px;
+    border-top: 1px solid #e2e8f0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  @media print {
+    body * {
+      visibility: hidden;
+    }
+    .ticket-container, .ticket-container * {
+      visibility: visible;
+    }
+    .ticket-container {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+      box-shadow: none;
+    }
+    .no-print {
+      display: none !important;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="no-print" style="max-width: 750px; margin: 0 auto 16px auto; display: flex; justify-content: space-between; align-items: center;">
+  <a href="{{ url_for('registration.list_registrations') }}" class="btn btn-secondary btn-sm">
+    <i class="fa-solid fa-arrow-left"></i> Back to Registrations
+  </a>
+  <button onclick="window.print()" class="btn btn-primary btn-sm">
+    <i class="fa-solid fa-print"></i> Print Ticket / Save PDF
+  </button>
+</div>
+
+<div class="ticket-container">
+  <div class="ticket-header">
+    <div>
+      <div class="ticket-brand">
+        <i class="fa-solid fa-cubes-stacked" style="color: #3b82f6;"></i> EVENTSPHERE PASS
+      </div>
+      <div style="font-size: 13px; color: #94a3b8; margin-top: 4px;">Official Digital Admission Ticket</div>
+    </div>
+    <div style="text-align: right;">
+      <span class="badge {% if attendee.attendance_status == 'Checked In' %}badge-success{% else %}badge-warning{% endif %}" style="font-size: 14px; padding: 6px 12px;">
+        <i class="fa-solid fa-circle-check"></i> {{ attendee.attendance_status }}
+      </span>
+    </div>
+  </div>
+
+  <div class="ticket-body">
+    <div>
+      <h2 style="margin: 0 0 16px 0; color: #0f172a; font-size: 22px;">{{ event.name }}</h2>
+
+      <div class="ticket-info-grid">
+        <div>
+          <div class="info-label">Participant Name</div>
+          <div class="info-value">{{ attendee.name }}</div>
+        </div>
+
+        <div>
+          <div class="info-label">Ticket ID</div>
+          <div class="info-value"><code style="color: #2563eb; font-size: 16px;">{{ ticket.ticket_id }}</code></div>
+        </div>
+
+        <div>
+          <div class="info-label">Event Date</div>
+          <div class="info-value"><i class="fa-solid fa-calendar text-accent"></i> {{ event.event_date.strftime('%B %d, %Y') }}</div>
+        </div>
+
+        <div>
+          <div class="info-label">Event Time</div>
+          <div class="info-value"><i class="fa-solid fa-clock text-accent"></i> {{ event.start_time.strftime('%I:%M %p') }} - {{ event.end_time.strftime('%I:%M %p') }}</div>
+        </div>
+
+        <div>
+          <div class="info-label">Venue Location</div>
+          <div class="info-value"><i class="fa-solid fa-location-dot text-accent"></i> {{ event.venue.name if event.venue else 'Venue TBD' }}</div>
+        </div>
+
+        <div>
+          <div class="info-label">Registration ID</div>
+          <div class="info-value"><code>{{ attendee.registration_id }}</code></div>
+        </div>
+
+        <div>
+          <div class="info-label">College</div>
+          <div class="info-value">{{ attendee.college }}</div>
+        </div>
+
+        <div>
+          <div class="info-label">Department</div>
+          <div class="info-value">{{ attendee.department }}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="ticket-qr-box">
+      {% if ticket.qr_code %}
+        <img src="{{ url_for('static', filename=ticket.qr_code) }}" alt="QR Code" class="ticket-qr-img">
+      {% else %}
+        <div style="width: 160px; height: 160px; background: #f1f5f9; display: flex; align-items: center; justify-content: center;">
+          <i class="fa-solid fa-qrcode fa-3x text-muted"></i>
+        </div>
+      {% endif %}
+      <div style="font-size: 11px; color: #64748b; margin-top: 8px;">Scan at venue entry gate</div>
+    </div>
+  </div>
+
+  <div class="ticket-footer">
+    <div style="font-size: 12px; color: #64748b;">
+      <i class="fa-solid fa-shield-halved"></i> Verified by EventSphere QR Gatekeeper System
+    </div>
+    <div style="font-size: 12px; color: #64748b;">
+      Issued: {{ ticket.issue_date.strftime('%Y-%m-%d') if ticket.issue_date else '' }}
+    </div>
+  </div>
+</div>
+{% endblock %}

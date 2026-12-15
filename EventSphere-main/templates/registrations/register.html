@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+
+{% block page_title %}Participant Registration{% endblock %}
+
+{% block content %}
+<div style="max-width: 800px; margin: 0 auto;">
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title"><i class="fa-solid fa-user-plus text-accent" style="margin-right: 8px;"></i> Event Participant Registration Form</h3>
+      <a href="{{ url_for('registration.list_registrations') }}" class="btn btn-secondary btn-sm">
+        <i class="fa-solid fa-list"></i> View All Registrations
+      </a>
+    </div>
+
+    <form action="{{ url_for('registration.register') }}" method="POST" class="form" id="registrationForm">
+      
+      <!-- Event Selection -->
+      <div class="form-group">
+        <label for="event_id" class="form-label">Select Event <span style="color: #ef4444;">*</span></label>
+        <select name="event_id" id="event_id" class="form-select" required>
+          <option value="">-- Choose an Event --</option>
+          {% for ev in events %}
+            <option value="{{ ev.id }}" {% if selected_event_id and selected_event_id|int == ev.id or form_data.get('event_id')|int == ev.id %}selected{% endif %}>
+              {{ ev.name }} ({{ ev.event_date.strftime('%b %d, %Y') }} | {{ ev.venue.name if ev.venue else 'Venue TBD' }})
+            </option>
+          {% endfor %}
+        </select>
+        <small class="form-hint">Select the target event for registration.</small>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+        <!-- Student Name -->
+        <div class="form-group">
+          <label for="name" class="form-label">Full Name <span style="color: #ef4444;">*</span></label>
+          <input type="text" name="name" id="name" class="form-input" placeholder="e.g. Ashwin Kumar" value="{{ form_data.get('name', '') }}" required>
+        </div>
+
+        <!-- Email -->
+        <div class="form-group">
+          <label for="email" class="form-label">Email Address <span style="color: #ef4444;">*</span></label>
+          <input type="email" name="email" id="email" class="form-input" placeholder="e.g. ashwin@example.com" value="{{ form_data.get('email', '') }}" required>
+          <small class="form-hint">Ticket will be associated with this email.</small>
+        </div>
+
+        <!-- Phone Number -->
+        <div class="form-group">
+          <label for="phone" class="form-label">Phone Number <span style="color: #ef4444;">*</span></label>
+          <input type="tel" name="phone" id="phone" class="form-input" placeholder="e.g. 9876543210" pattern="[0-9]{10}" value="{{ form_data.get('phone', '') }}" required>
+          <small class="form-hint">Valid 10-digit Indian phone number.</small>
+        </div>
+
+        <!-- College Name -->
+        <div class="form-group">
+          <label for="college" class="form-label">College / University Name <span style="color: #ef4444;">*</span></label>
+          <input type="text" name="college" id="college" class="form-input" placeholder="e.g. Sona College of Technology" value="{{ form_data.get('college', '') }}" required>
+        </div>
+      </div>
+
+      <!-- Department -->
+      <div class="form-group">
+        <label for="department" class="form-label">Department / Major <span style="color: #ef4444;">*</span></label>
+        <input type="text" name="department" id="department" class="form-input" placeholder="e.g. Computer Science & Engineering" value="{{ form_data.get('department', '') }}" required>
+      </div>
+
+      <div class="form-actions" style="margin-top: 24px;">
+        <a href="{{ url_for('registration.list_registrations') }}" class="btn btn-secondary">Cancel</a>
+        <button type="submit" class="btn btn-primary">
+          <i class="fa-solid fa-ticket"></i> Complete Registration & Generate Ticket
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

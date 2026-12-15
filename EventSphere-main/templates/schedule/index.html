@@ -1,0 +1,83 @@
+{% extends 'base.html' %}
+
+{% block page_title %}Schedule & Conflict Inspector{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-header">
+    <h3 class="card-title">Events Timeline & Schedule</h3>
+    <a href="{{ url_for('event.create_event') }}" class="btn btn-primary btn-sm">
+      <i class="fa-solid fa-plus"></i> Schedule Event
+    </a>
+  </div>
+
+  <!-- Filters -->
+  <form method="GET" action="{{ url_for('schedule.index') }}" style="display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 24px;">
+    <div style="flex: 1; min-width: 200px;">
+      <label class="form-label">Filter by Date</label>
+      <input type="date" name="date" class="form-control" value="{{ current_date }}">
+    </div>
+
+    <div style="flex: 1; min-width: 200px;">
+      <label class="form-label">Filter by Venue</label>
+      <select name="venue_id" class="form-select">
+        <option value="">All Venues</option>
+        {% for v in venues %}
+          <option value="{{ v.id }}" {% if current_venue == v.id|string %}selected{% endif %}>{{ v.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div style="display: flex; align-items: flex-end;">
+      <button type="submit" class="btn btn-secondary">Apply Filters</button>
+    </div>
+  </form>
+
+  {% if conflicts %}
+    <div class="flash-toast danger" style="position: static; max-width: 100%; margin-bottom: 20px;">
+      <div>
+        <strong><i class="fa-solid fa-triangle-exclamation"></i> Scheduling Conflict Detected!</strong>
+        <span>One or more events highlighted below have overlapping time slots at the same venue.</span>
+      </div>
+    </div>
+  {% endif %}
+
+  <!-- Timeline List -->
+  {% if events %}
+    <div class="timeline-list">
+      {% for e in events %}
+        {% set is_conflict = e.id in conflicts %}
+        <div class="timeline-item {% if is_conflict %}conflict{% endif %}">
+          <div class="timeline-time">
+            <i class="fa-regular fa-clock" style="color: var(--text-muted);"></i>
+            {{ e.start_time.strftime('%I:%M %p') }} - {{ e.end_time.strftime('%I:%M %p') }}
+          </div>
+
+          <div class="timeline-details">
+            <div style="display: flex; align-items: center; gap: 10px;">
+              <a href="{{ url_for('event.detail_event', event_id=e.id) }}" class="timeline-title">{{ e.name }}</a>
+              {% if is_conflict %}
+                <span class="badge badge-danger"><i class="fa-solid fa-triangle-exclamation"></i> Conflict</span>
+              {% endif %}
+            </div>
+            <div class="timeline-meta">
+              <i class="fa-solid fa-calendar-day"></i> {{ e.event_date.strftime('%b %d, %Y') }} |
+              <i class="fa-solid fa-building"></i> {{ e.venue.name if e.venue else 'Unassigned' }} |
+              <i class="fa-solid fa-users"></i> {{ e.expected_participants }} Participants
+            </div>
+          </div>
+
+          <div style="display: flex; align-items: center; gap: 12px;">
+            <span class="badge {% if e.status == 'Scheduled' %}badge-success{% elif e.status == 'Planning' %}badge-warning{% else %}badge-secondary{% endif %}">
+              {{ e.status }}
+            </span>
+            <a href="{{ url_for('event.detail_event', event_id=e.id) }}" class="btn btn-secondary btn-sm"><i class="fa-solid fa-eye"></i> Details</a>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="text-muted" style="text-align: center; padding: 40px;">No events scheduled for the selected filter criteria.</p>
+  {% endif %}
+</div>
+{% endblock %}

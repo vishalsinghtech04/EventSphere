@@ -1,0 +1,142 @@
+{% extends 'base.html' %}
+
+{% block page_title %}Organizer Attendance Dashboard{% endblock %}
+
+{% block content %}
+<!-- KPI Cards -->
+<div class="kpi-grid" style="grid-template-columns: repeat(4, 1fr); margin-bottom: 24px;">
+  <div class="kpi-card">
+    <div class="kpi-info">
+      <p>Total Registered</p>
+      <h3>{{ stats.total_registered }}</h3>
+    </div>
+    <div class="kpi-icon blue"><i class="fa-solid fa-users"></i></div>
+  </div>
+
+  <div class="kpi-card">
+    <div class="kpi-info">
+      <p>Checked In</p>
+      <h3>{{ stats.checked_in }}</h3>
+    </div>
+    <div class="kpi-icon green"><i class="fa-solid fa-user-check"></i></div>
+  </div>
+
+  <div class="kpi-card">
+    <div class="kpi-info">
+      <p>Registered (Pending)</p>
+      <h3>{{ stats.pending }}</h3>
+    </div>
+    <div class="kpi-icon amber"><i class="fa-solid fa-clock"></i></div>
+  </div>
+
+  <div class="kpi-card">
+    <div class="kpi-info">
+      <p>Absent / Cancelled</p>
+      <h3>{{ stats.absent + stats.cancelled }}</h3>
+    </div>
+    <div class="kpi-icon purple"><i class="fa-solid fa-user-slash"></i></div>
+  </div>
+</div>
+
+<div class="card" style="margin-bottom: 24px;">
+  <!-- Filter & Action Bar -->
+  <form action="{{ url_for('attendance.index') }}" method="GET" style="display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: 16px; align-items: end;">
+    <div class="form-group" style="margin-bottom: 0;">
+      <label class="form-label">Search Participant</label>
+      <input type="text" name="search" class="form-input" placeholder="Search by name, email, or ticket ID..." value="{{ current_search }}">
+    </div>
+
+    <div class="form-group" style="margin-bottom: 0;">
+      <label class="form-label">Event</label>
+      <select name="event_id" class="form-select">
+        <option value="">All Events</option>
+        {% for ev in events %}
+          <option value="{{ ev.id }}" {% if current_event and current_event|int == ev.id %}selected{% endif %}>{{ ev.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="form-group" style="margin-bottom: 0;">
+      <label class="form-label">Status</label>
+      <select name="status" class="form-select">
+        <option value="">All Statuses</option>
+        <option value="Registered" {% if current_status == 'Registered' %}selected{% endif %}>Registered</option>
+        <option value="Checked In" {% if current_status == 'Checked In' %}selected{% endif %}>Checked In</option>
+        <option value="Absent" {% if current_status == 'Absent' %}selected{% endif %}>Absent</option>
+        <option value="Cancelled" {% if current_status == 'Cancelled' %}selected{% endif %}>Cancelled</option>
+      </select>
+    </div>
+
+    <div>
+      <button type="submit" class="btn btn-primary"><i class="fa-solid fa-filter"></i> Filter</button>
+      <a href="{{ url_for('attendance.checkin_page') }}" class="btn btn-secondary" style="background: #2563eb; color: white;">
+        <i class="fa-solid fa-qrcode"></i> Launch QR Check-In
+      </a>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h3 class="card-title"><i class="fa-solid fa-clipboard-user text-accent" style="margin-right: 8px;"></i> Attendance Log</h3>
+  </div>
+
+  {% if attendees %}
+    <div class="table-responsive">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Ticket ID</th>
+            <th>Participant</th>
+            <th>Event</th>
+            <th>College</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for a in attendees %}
+            <tr>
+              <td>
+                {% if a.ticket_id %}
+                  <code>{{ a.ticket_id }}</code>
+                {% else %}
+                  <span class="text-muted">N/A</span>
+                {% endif %}
+              </td>
+              <td>
+                <strong>{{ a.name }}</strong><br>
+                <small class="text-muted">{{ a.email }}</small>
+              </td>
+              <td>{{ a.event.name if a.event else 'N/A' }}</td>
+              <td>{{ a.college }}</td>
+              <td>
+                <span class="badge {% if a.attendance_status == 'Checked In' %}badge-success{% elif a.attendance_status == 'Registered' %}badge-warning{% elif a.attendance_status == 'Absent' %}badge-danger{% else %}badge-secondary{% endif %}">
+                  {{ a.attendance_status }}
+                </span>
+              </td>
+              <td>
+                <form action="{{ url_for('registration.update_status', attendee_id=a.id) }}" method="POST" style="display: inline-block;">
+                  {% if a.attendance_status != 'Checked In' %}
+                    <input type="hidden" name="status" value="Checked In">
+                    <button type="submit" class="btn btn-primary btn-sm" style="background: #16a34a; border-color: #16a34a;">
+                      <i class="fa-solid fa-user-check"></i> Check In
+                    </button>
+                  {% else %}
+                    <input type="hidden" name="status" value="Registered">
+                    <button type="submit" class="btn btn-secondary btn-sm" title="Revert to Registered">
+                      <i class="fa-solid fa-rotate-left"></i> Revert
+                    </button>
+                  {% endif %}
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="text-muted" style="text-align: center; padding: 32px;">No participants found matching the selected filters.</p>
+  {% endif %}
+</div>
+{% endblock %}

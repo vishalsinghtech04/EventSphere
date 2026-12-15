@@ -1,0 +1,114 @@
+{% extends 'base.html' %}
+
+{% block page_title %}Participant Registrations{% endblock %}
+
+{% block content %}
+<div class="card" style="margin-bottom: 24px;">
+  <!-- Filter Bar -->
+  <form action="{{ url_for('registration.list_registrations') }}" method="GET" style="display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: 16px; align-items: end;">
+    <div class="form-group" style="margin-bottom: 0;">
+      <label class="form-label">Search Participant</label>
+      <input type="text" name="search" class="form-input" placeholder="Search by name, email, REG ID, or college..." value="{{ current_search }}">
+    </div>
+
+    <div class="form-group" style="margin-bottom: 0;">
+      <label class="form-label">Filter by Event</label>
+      <select name="event_id" class="form-select">
+        <option value="">All Events</option>
+        {% for ev in events %}
+          <option value="{{ ev.id }}" {% if current_event and current_event|int == ev.id %}selected{% endif %}>{{ ev.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="form-group" style="margin-bottom: 0;">
+      <label class="form-label">Status</label>
+      <select name="status" class="form-select">
+        <option value="">All Statuses</option>
+        {% for s in statuses %}
+          <option value="{{ s }}" {% if current_status == s %}selected{% endif %}>{{ s }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div>
+      <button type="submit" class="btn btn-primary"><i class="fa-solid fa-filter"></i> Filter</button>
+      <a href="{{ url_for('registration.list_registrations') }}" class="btn btn-secondary"><i class="fa-solid fa-rotate-left"></i> Reset</a>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h3 class="card-title"><i class="fa-solid fa-users-rectangle text-accent" style="margin-right: 8px;"></i> Registered Participants ({{ registrations|length }})</h3>
+    <a href="{{ url_for('registration.register') }}" class="btn btn-primary btn-sm">
+      <i class="fa-solid fa-user-plus"></i> New Registration
+    </a>
+  </div>
+
+  {% if registrations %}
+    <div class="table-responsive">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Reg ID</th>
+            <th>Participant Details</th>
+            <th>College & Dept</th>
+            <th>Event</th>
+            <th>Ticket</th>
+            <th>Attendance Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for reg in registrations %}
+            <tr>
+              <td><code>{{ reg.registration_id }}</code></td>
+              <td>
+                <strong>{{ reg.name }}</strong><br>
+                <small class="text-muted"><i class="fa-solid fa-envelope"></i> {{ reg.email }}</small><br>
+                <small class="text-muted"><i class="fa-solid fa-phone"></i> {{ reg.phone }}</small>
+              </td>
+              <td>
+                <strong>{{ reg.college }}</strong><br>
+                <small class="text-muted">{{ reg.department }}</small>
+              </td>
+              <td>{{ reg.event.name if reg.event else 'N/A' }}</td>
+              <td>
+                {% if reg.ticket_id %}
+                  <a href="{{ url_for('ticket.view_ticket', ticket_id=reg.ticket_id) }}" class="btn btn-secondary btn-sm" title="View Digital Ticket">
+                    <i class="fa-solid fa-ticket"></i> {{ reg.ticket_id }}
+                  </a>
+                {% else %}
+                  <span class="text-muted">No Ticket</span>
+                {% endif %}
+              </td>
+              <td>
+                <form action="{{ url_for('registration.update_status', attendee_id=reg.id) }}" method="POST" style="display: inline-block;">
+                  <select name="status" onchange="this.form.submit()" class="form-select" style="padding: 4px 8px; font-size: 13px; width: auto;">
+                    {% for st in statuses %}
+                      <option value="{{ st }}" {% if reg.attendance_status == st %}selected{% endif %}>{{ st }}</option>
+                    {% endfor %}
+                  </select>
+                </form>
+              </td>
+              <td>
+                <div style="display: flex; gap: 6px;">
+                  {% if reg.ticket_id %}
+                    <a href="{{ url_for('ticket.view_ticket', ticket_id=reg.ticket_id) }}" class="btn btn-secondary btn-sm" title="View Ticket"><i class="fa-solid fa-qrcode"></i></a>
+                  {% endif %}
+                  <form action="{{ url_for('registration.delete_registration', attendee_id=reg.id) }}" method="POST" onsubmit="return confirm('Delete this registration?');">
+                    <button type="submit" class="btn btn-secondary btn-sm" style="color: #ef4444;" title="Delete Registration"><i class="fa-solid fa-trash"></i></button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="text-muted" style="text-align: center; padding: 32px;">No registrations found matching the criteria.</p>
+  {% endif %}
+</div>
+{% endblock %}
