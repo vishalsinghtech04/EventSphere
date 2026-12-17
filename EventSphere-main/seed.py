@@ -129,10 +129,10 @@ def seed_database(force=False):
 
         print("Seeding Participant Registrations & Digital Tickets...")
         sample_participants = [
-            {"name": "Ashwin Kumar", "email": "ashwin.kumar@example.com", "phone": "9876543220", "college": "Sona College of Technology", "department": "CSE", "event_id": e1.id},
-            {"name": "Priya Patel", "email": "priya.patel@example.com", "phone": "9876543221", "college": "PSG College of Technology", "department": "IT", "event_id": e1.id},
-            {"name": "Rahul Sharma", "email": "rahul.sharma@example.com", "phone": "9876543222", "college": "Anna University", "department": "ECE", "event_id": e2.id},
-            {"name": "Harish Sundaram", "email": "harish.s@example.com", "phone": "9876543223", "college": "Coimbatore Institute of Tech", "department": "AI & DS", "event_id": e3.id},
+            {"name": "Gaurav kashyap", "email": "gairav01kashyap@example.com", "phone": "9876543220", "college": "SR Institute of Management And Technology ", "department": "CSE(AI)", "event_id": e1.id},
+            {"name": "Manya Nigam", "email": "nigammanya@example.com", "phone": "9876543221", "college": "National PG College ", "department": "Commerce", "event_id": e1.id},
+            {"name": "Vishal Singh", "email": "vishalsinghtech04@example.com", "phone": "9696374271", "college": "SR College", "department": "Artificial Intelligence", "event_id": e2.id},
+            {"name": "Amit Maurya", "email": "amit07maurya@example.com", "phone": "9876543223", "college": "SR Institute Of Management And Technology", "department": "CSE(AI)", "event_id": e3.id},
         ]
 
         for pdata in sample_participants:
